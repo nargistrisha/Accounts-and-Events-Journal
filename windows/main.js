@@ -1,9 +1,31 @@
-const { app, BrowserWindow, Menu, shell, session, ipcMain, powerMonitor } = require('electron');
+const { app, BrowserWindow, Menu, shell, session, ipcMain, powerMonitor, nativeImage } = require('electron');
+const fs = require('fs');
 const { execFile } = require('child_process');
 const path = require('path');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 let win;
+
+// App icon colour (Settings > App icon). Saved in the app's own data folder.
+const ICON_NAMES = ['green', 'gold', 'blue', 'orange', 'rose', 'night'];
+const iconFile = () => path.join(app.getPath('userData'), 'app-icon.json');
+function getIconName() {
+  try { const v = JSON.parse(fs.readFileSync(iconFile(), 'utf8')).v; if (ICON_NAMES.includes(v)) return v; } catch (e) {}
+  return 'green';
+}
+function iconImage(v) {
+  const f = path.join(__dirname, 'icons', 'variants', 'icon-' + v + '.png');
+  const img = nativeImage.createFromPath(fs.existsSync(f) ? f : path.join(__dirname, 'icons', 'icon-512.png'));
+  return img.isEmpty() ? null : img;
+}
+function setIconName(v) {
+  if (!ICON_NAMES.includes(v)) return false;
+  const img = iconImage(v);
+  if (!img) return false;
+  try { fs.writeFileSync(iconFile(), JSON.stringify({ v })); } catch (e) { return false; }
+  if (win) win.setIcon(img);
+  return true;
+}
 
 // Windows Hello check (your Windows 11 PIN, fingerprint or face) through the
 // built-in Windows.Security.Credentials.UI.UserConsentVerifier API.
@@ -53,7 +75,7 @@ function create() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 1100, height: 800, minWidth: 380, minHeight: 500,
-    icon: path.join(__dirname, 'icons', 'icon-512.png'),
+    icon: iconImage(getIconName()) || path.join(__dirname, 'icons', 'icon-512.png'),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -68,6 +90,8 @@ function create() {
 }
 
 ipcMain.handle('auth:verify', () => verifyWindows());
+ipcMain.on('icon:get', (e) => { e.returnValue = getIconName(); });
+ipcMain.handle('icon:set', (e, v) => setIconName(v));
 
 app.whenReady().then(() => {
   create();

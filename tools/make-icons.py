@@ -166,6 +166,7 @@ def main(web_only=False, preview=None):
     save(mk, os.path.join(ROOT, 'icons', 'maskable-512.png'), 512); save(mk, os.path.join(ROOT, 'icons', 'maskable-192.png'), 192)
     save(full(DEFAULT, rounded=False, scale=.86), os.path.join(ROOT, 'icons', 'apple-touch-icon.png'), 180)
     save(main_icon, os.path.join(ROOT, 'windows', 'build', 'icon.png'), 512)
+    for v in VARIANTS: save(full(v), os.path.join(ROOT, 'icons', 'variants', f'icon-{v}.png'), 256)   # window icons the Windows app can switch between
     if preview:
         os.makedirs(preview, exist_ok=True)
         for v in VARIANTS: save(full(v), os.path.join(preview, f'preview-{v}.png'), 256)

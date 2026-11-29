@@ -8,3 +8,9 @@ contextBridge.exposeInMainWorld('NativeAuth', {
   // Called when Windows itself is locked, so the app locks too.
   onLock: (cb) => ipcRenderer.on('app:lock', () => cb())
 });
+
+// Lets Settings > App icon change the window and taskbar icon.
+contextBridge.exposeInMainWorld('WinIcon', {
+  get: () => ipcRenderer.sendSync('icon:get'),
+  set: (v) => ipcRenderer.invoke('icon:set', v)
+});
